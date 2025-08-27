@@ -1,0 +1,73 @@
+version: "3.8"
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672" # AMQP
+      - "15672:15672" # Web UI
+    environment:
+      RABBITMQ_DEFAULT_USER: user
+      RABBITMQ_DEFAULT_PASS: pass
+    networks:
+      - micro
+
+  postgres-db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: postgres_db
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - auth_data:/var/lib/postgresql/data
+    networks:
+      - micro
+
+  auth-service:
+    build: ./auth-service
+    ports:
+      - "8081:8081"
+    environment:
+      DB_HOST: postgres-db
+      DB_PORT: 5432
+      RABBITMQ_URL: amqp://user:pass@rabbitmq:5672/
+      USER_SERVICE_GRPC: localhost:9000
+    depends_on:
+      - rabbitmq
+      - postgres-db
+      - user-service
+    networks:
+      - micro
+
+  user-service:
+    build: ./user-service
+    ports:
+      - "8082:8082"
+      - "9000:9000" # gRPC
+    environment:
+      DB_HOST: postgres-db
+      DB_PORT: 5432
+      RABBITMQ_URL: amqp://user:pass@rabbitmq:5672/
+    depends_on:
+      - rabbitmq
+      - postgres-db
+    networks:
+      - micro
+
+  notification-service:
+    build: ./notification-service
+    environment:
+      RABBITMQ_URL: amqp://user:pass@rabbitmq:5672/
+    depends_on:
+      - rabbitmq
+    networks:
+      - micro
+
+networks:
+  micro:
+
+volumes:
+  auth_data:
+  user_data:

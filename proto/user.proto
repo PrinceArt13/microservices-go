@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package user;
+option go_package = "./proto";
+
+service UserService {
+  rpc GetUserByUsername(GetUserByUsernameRequest) returns (UserResponse);
+}
+
+message GetUserByUsernameRequest {
+  string username = 1;
+}
+
+message UserResponse {
+  uint32 id = 1;
+  string username = 2;
+  string password = 3;
+}
